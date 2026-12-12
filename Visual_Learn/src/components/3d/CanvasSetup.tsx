@@ -36,6 +36,7 @@ const CanvasSetup = ({ children, className = '' }: CanvasSetupProps) => {
             enablePan={true} 
             enableZoom={true} 
             enableRotate={true} 
+            makeDefault
           />
           
           {/* Dynamic Subject Content */}

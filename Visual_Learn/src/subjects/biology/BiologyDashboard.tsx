@@ -9,6 +9,7 @@ import QuizModal from '../../quiz/QuizModal';
 import PerformanceModal from '../../quiz/PerformanceModal';
 import { SubjectQuizScore } from '../../quiz/quizData';
 import ORGAN_INFO, { OrganInfo } from './data/organInfo';
+import WorkingAnatomyScene from './WorkingAnatomyScene';
 
 const AnatomyModel = ({ 
   modelData, 
@@ -187,6 +188,7 @@ const BiologyDashboard = () => {
   // Organ Info states
   const [labellingMode, setLabellingMode] = useState(false);
   const [isSplit, setIsSplit] = useState(false);
+  const [isSimulatingVitals, setIsSimulatingVitals] = useState(false);
   const [selectedOrganInfo, setSelectedOrganInfo] = useState<OrganInfo | null>(null);
 
   // Quiz states
@@ -200,7 +202,9 @@ const BiologyDashboard = () => {
     modelsData.find(m => m.name === activeLesson) || modelsData[0], 
   [activeLesson]);
 
-  const currentOrganKey = Object.keys(ORGAN_INFO).find(key => activeModelData.name.toLowerCase().includes(key));
+  const currentOrganKey = activeLesson !== "Working Anatomy" 
+    ? Object.keys(ORGAN_INFO).find(key => activeModelData.name.toLowerCase().includes(key))
+    : null;
   const currentOrganInfo = currentOrganKey ? ORGAN_INFO[currentOrganKey] : null;
 
   const handleSelectOrgan = (name: string) => {
@@ -243,6 +247,22 @@ const BiologyDashboard = () => {
             Dynamic Curriculum
           </h2>
           <div className="space-y-1.5">
+            <button
+              onClick={() => {
+                setActiveLesson("Working Anatomy");
+                setViewingComponent("None");
+                setSelectedOrganInfo(null);
+                setIsSplit(false);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-sm font-bold transition-all mb-4 ${
+                activeLesson === "Working Anatomy" 
+                  ? 'bg-blue-500/15 text-blue-400 shadow-inner border border-blue-500/20' 
+                  : 'text-gray-300 hover:bg-white/5 hover:text-white border border-white/10'
+              }`}
+            >
+              <span>✨ Working Anatomy</span>
+            </button>
+
             {modelsData.map(model => (
               <button
                 key={model.id}
@@ -283,6 +303,16 @@ const BiologyDashboard = () => {
 
           {/* Action Buttons */}
           <div className="flex gap-3 pointer-events-auto">
+            {activeLesson === "Working Anatomy" && (
+              <button
+                onClick={() => setIsSimulatingVitals(!isSimulatingVitals)}
+                className={`flex items-center gap-2 px-4 py-2 border rounded-lg text-sm transition-colors ${
+                  isSimulatingVitals ? 'bg-purple-500/20 border-purple-500/40 text-purple-300' : 'bg-gray-800/80 border-gray-700 text-gray-300 hover:bg-gray-700'
+                }`}
+              >
+                <span>{isSimulatingVitals ? '⏸️' : '▶️'}</span> {isSimulatingVitals ? 'Stop Vitals' : 'Simulate Vitals'}
+              </button>
+            )}
             <button
               onClick={() => setIsSplit(!isSplit)}
               className={`flex items-center gap-2 px-4 py-2 border rounded-lg text-sm transition-colors ${
@@ -325,23 +355,27 @@ const BiologyDashboard = () => {
         {/* 3D Canvas */}
         <div className="flex-1 w-full h-full bg-gradient-to-tr from-gray-900 via-gray-950 to-black">
           <CanvasSetup>
-            <Suspense fallback={
-              <Html center>
-                <div className="flex flex-col items-center gap-3">
-                  <div className="w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
-                  <div className="text-green-400 font-bold tracking-widest text-xs uppercase whitespace-nowrap bg-black/50 px-3 py-1 rounded">Loading Model...</div>
-                </div>
-              </Html>
-            }>
-              <AnatomyModel 
-                key={activeModelData.id} // Force remount on model change
-                modelData={activeModelData} 
-                onSelectOrgan={handleSelectOrgan} 
-                labellingMode={labellingMode}
-                selectedOrganInfo={selectedOrganInfo}
-                isSplit={isSplit}
-              />
-            </Suspense>
+            {activeLesson === "Working Anatomy" ? (
+              <WorkingAnatomyScene labellingMode={labellingMode} isSimulatingVitals={isSimulatingVitals} />
+            ) : (
+              <Suspense fallback={
+                <Html center>
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="text-green-400 font-bold tracking-widest text-xs uppercase whitespace-nowrap bg-black/50 px-3 py-1 rounded">Loading Model...</div>
+                  </div>
+                </Html>
+              }>
+                <AnatomyModel 
+                  key={activeModelData.id} // Force remount on model change
+                  modelData={activeModelData} 
+                  onSelectOrgan={handleSelectOrgan} 
+                  labellingMode={labellingMode}
+                  selectedOrganInfo={selectedOrganInfo}
+                  isSplit={isSplit}
+                />
+              </Suspense>
+            )}
           </CanvasSetup>
         </div>
 
